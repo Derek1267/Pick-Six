@@ -1,34 +1,39 @@
 // Award favourites shown at the top of the pick popup, best first.
-// Built from betting odds and award-voter polls in late November 2026. Names must match
+// Built from betting odds and prediction markets in mid December 2026 (refreshed Dec 17). Names must match
 // the players table (ESPN spelling, no accents). Team awards list team abbreviations.
 // Awards not listed here fall back to: teams with the best record (team awards) or no list.
 
-export const FAVOURITES_AS_OF = 'late Nov 2026';
+export const FAVOURITES_AS_OF = 'mid Dec 2026';
 
 export const FAVOURITES = {
   nba: {
-    mvp: ['Victor Wembanyama', 'Luka Doncic', 'Shai Gilgeous-Alexander', 'Nikola Jokic', 'Jayson Tatum'],
-    dpoy: ['Victor Wembanyama', 'Chet Holmgren', 'Ausar Thompson', 'Rudy Gobert', 'Bam Adebayo'],
-    roy: ['Yaxel Lendeborg', 'Cameron Boozer', 'Darius Acuff Jr.', 'Caleb Wilson', 'Darryn Peterson'],
-    smoy: ['Payton Pritchard', 'Naz Reid', 'Jaime Jaquez Jr.', 'Alex Caruso', 'DeMar DeRozan'],
-    mip: ['Ty Jerome', 'Ajay Mitchell'],
+    mvp: ['Victor Wembanyama', 'Luka Doncic', 'Giannis Antetokounmpo', 'Jayson Tatum', 'Nikola Jokic'],
+    dpoy: ['Victor Wembanyama', 'Rudy Gobert', 'Dyson Daniels', 'Ausar Thompson', 'Donovan Clingan'],
+    roy: ['Darius Acuff Jr.', 'Yaxel Lendeborg', 'AJ Dybantsa', 'Cameron Boozer', 'Darryn Peterson'],
+    smoy: ['Jrue Holiday', 'Payton Pritchard', 'Cam Spencer', 'Aaron Wiggins', 'Terrence Shannon Jr.'],
+    mip: ['Davion Mitchell', 'Scottie Barnes', 'Ty Jerome', 'Jaden McDaniels', 'Ajay Mitchell'],
+    clutch: ['Luka Doncic', 'Jalen Brunson', 'Jayson Tatum', 'Tyrese Maxey', 'Cade Cunningham'],
+    coy: ['POR', 'MEM', 'HOU', 'LAL', 'MIN'],
   },
   nfl: {
-    mvp: ['Joe Burrow', 'Josh Allen', 'Brock Purdy', 'Trevor Lawrence', 'Patrick Mahomes'],
-    opoy: ['Jahmyr Gibbs', "Ja'Marr Chase", 'Saquon Barkley', 'Bijan Robinson', 'Jaxon Smith-Njigba'],
-    dpoy: ['Will Anderson Jr.', 'Dallas Turner', 'Fred Warner', 'Jeffery Simmons', 'T.J. Watt'],
-    oroy: ['Fernando Mendoza', 'Jeremiyah Love', 'Carnell Tate', 'Jadarian Price', 'Jordyn Tyson'],
-    droy: ['Arvell Reese', 'David Bailey', 'Sonny Styles', 'Rueben Bain Jr.', 'Caleb Downs'],
-    cpoy: ['Patrick Mahomes', 'Joe Burrow'],
+    mvp: ['Brock Purdy', 'Joe Burrow', 'Josh Allen', 'Jahmyr Gibbs', 'Patrick Mahomes'],
+    opoy: ['Jaxon Smith-Njigba', 'Jahmyr Gibbs', 'Bijan Robinson', 'Caleb Williams', 'Chuba Hubbard'],
+    dpoy: ['Fred Warner', 'Jeffery Simmons', 'Denzel Ward', 'Will Anderson Jr.', 'Boye Mafe'],
+    oroy: ['Carnell Tate', 'Fernando Mendoza', 'KC Concepcion', 'Jonah Coleman', 'Makai Lemon'],
+    droy: ['David Bailey', 'Arvell Reese', 'Jacob Rodriguez', 'Akheem Mesidor', 'Brandon Cisse'],
+    cpoy: ['Patrick Mahomes', 'George Kittle', 'Fred Warner', 'Tank Dell', 'Cam Skattebo'],
+    coy: ['SF', 'CLE', 'CHI', 'NYG', 'BUF'],
   },
   nhl: {
-    hart: ['Connor McDavid', 'Kirill Kaprizov', 'Nathan MacKinnon', 'Macklin Celebrini', 'Nikita Kucherov'],
-    lindsay: ['Connor McDavid', 'Kirill Kaprizov', 'Nathan MacKinnon', 'Macklin Celebrini'],
-    norris: ['Evan Bouchard', 'Quinn Hughes', 'Zach Werenski', 'Cale Makar'],
-    calder: ['Jacob Fowler', 'Michael Brandsegg-Nygard', 'Roman Kantserov'],
-    vezina: ['Jesper Wallstedt', 'Pyotr Kochetkov', 'Linus Ullmark', 'Jeremy Swayman', 'Jake Oettinger'],
+    hart: ['Connor McDavid', 'Kirill Kaprizov', 'Jack Hughes', 'Leon Draisaitl', 'Nikita Kucherov'],
+    lindsay: ['Connor McDavid', 'Kirill Kaprizov', 'Jack Hughes', 'Leon Draisaitl'],
+    norris: ['Evan Bouchard', 'Quinn Hughes', 'Cale Makar', 'Josh Morrissey', 'Matthew Schaefer'],
+    calder: ['Cole Hutson', 'Jacob Fowler', 'Roman Kantserov', 'Ivar Stenberg', 'Trevor Connelly'],
+    vezina: ['Jesper Wallstedt', 'Linus Ullmark', 'Connor Hellebuyck', 'Ilya Sorokin', 'Jake Oettinger'],
     selke: ['Joel Eriksson Ek', 'Anthony Cirelli', 'Nick Suzuki', 'Sebastian Aho'],
-    adams: ['BOS', 'CAR', 'OTT', 'MTL', 'EDM'],
+    artross: ['Connor McDavid', 'Sidney Crosby', 'Kirill Kaprizov', 'Leon Draisaitl'],
+    rocket: ['Leon Draisaitl', 'Cutter Gauthier', 'Kyle Connor', 'Kirill Kaprizov', 'Connor McDavid'],
+    adams: ['OTT', 'CAR', 'MIN', 'NSH', 'NJ'],
     byng: ['Jack Hughes'],
   },
   // No 2027 odds yet: last season's award finalists instead (see FAVOURITE_TITLE).
@@ -48,9 +53,9 @@ export const FAVOURITE_TITLE = { mlb: '2026 finalists' };
 // from the players table, so trades show up automatically; names not found there are skipped.
 export const STARS = {
   nba: [
-    // Top of the list follows this season's MVP odds (late Nov 2026).
-    'Victor Wembanyama', 'Luka Doncic', 'Shai Gilgeous-Alexander', 'Nikola Jokic', 'Jayson Tatum', 'Cade Cunningham',
-    'Anthony Edwards', 'Giannis Antetokounmpo', 'Jalen Brunson', 'Donovan Mitchell', 'Tyrese Haliburton', 'Jaylen Brown',
+    // Top of the list follows this season's MVP odds (mid Dec 2026).
+    'Victor Wembanyama', 'Luka Doncic', 'Giannis Antetokounmpo', 'Jayson Tatum', 'Nikola Jokic', 'Shai Gilgeous-Alexander',
+    'Cade Cunningham', 'Anthony Edwards', 'Jalen Brunson', 'Donovan Mitchell', 'Tyrese Haliburton', 'Jaylen Brown',
     'Stephen Curry', 'LeBron James', 'Kevin Durant', 'Devin Booker', 'Karl-Anthony Towns', 'Jalen Williams', 'Chet Holmgren',
     'Evan Mobley', 'Paolo Banchero', 'Franz Wagner', 'Jamal Murray', 'Tyrese Maxey', 'Joel Embiid', 'Anthony Davis',
     'Kawhi Leonard', 'James Harden', 'De\'Aaron Fox', 'Trae Young', 'Jalen Johnson', 'Scottie Barnes', 'Alperen Sengun',
@@ -73,8 +78,10 @@ export const STARS = {
     'Cooper DeJean', 'Brandon Aubrey', 'Cameron Dicker', 'Chris Boswell', 'Jordan Stout', 'Logan Cooke', 'Kavontae Turpin', 'Marvin Mims Jr.',
   ],
   nhl: [
-    'Connor McDavid', 'Nathan MacKinnon', 'Nikita Kucherov', 'Leon Draisaitl', 'Kirill Kaprizov', 'Auston Matthews', 'Macklin Celebrini',
-    'David Pastrnak', 'Mitch Marner', 'Jack Eichel', 'Sidney Crosby', 'Jack Hughes', 'Matthew Tkachuk', 'Aleksander Barkov',
+    // Top of the list follows this season's Hart odds (mid Dec 2026).
+    'Connor McDavid', 'Kirill Kaprizov', 'Jack Hughes', 'Leon Draisaitl', 'Nikita Kucherov', 'Nathan MacKinnon', 'Auston Matthews',
+    'Macklin Celebrini', 'Cutter Gauthier',
+    'David Pastrnak', 'Mitch Marner', 'Jack Eichel', 'Sidney Crosby', 'Matthew Tkachuk', 'Aleksander Barkov',
     'Mikko Rantanen', 'Kyle Connor', 'Artemi Panarin', 'Brady Tkachuk', 'Tim Stutzle', 'Sebastian Aho', 'Brayden Point',
     'Jason Robertson', 'Nick Suzuki', 'Cole Caufield', 'Clayton Keller', 'Martin Necas', 'William Nylander', 'Sam Reinhart',
     'Wyatt Johnston', 'Dylan Larkin', 'Adrian Kempe', 'Kevin Fiala', 'Tage Thompson', 'Jake Guentzel', 'Matt Boldy',
@@ -119,11 +126,11 @@ export const NO_SUGGESTIONS = /roy|calder|rookie|young|newcomer|comeback|cpoy|te
 // Pools for teams that only certain players can make. Rookie teams use the rookie favourites;
 // All-Defensive uses known defenders. Anything not listed here uses STARS.
 export const ROOKIES = {
-  nba: ['Yaxel Lendeborg', 'Cameron Boozer', 'Darius Acuff Jr.', 'Caleb Wilson', 'Darryn Peterson', 'AJ Dybantsa'],
-  nhl: ['Jacob Fowler', 'Michael Brandsegg-Nygard', 'Roman Kantserov'],
+  nba: ['Darius Acuff Jr.', 'Yaxel Lendeborg', 'AJ Dybantsa', 'Cameron Boozer', 'Darryn Peterson', 'Caleb Wilson'],
+  nhl: ['Cole Hutson', 'Jacob Fowler', 'Roman Kantserov', 'Ivar Stenberg', 'Trevor Connelly', 'Michael Brandsegg-Nygard'],
 };
 export const DEFENDERS = {
-  nba: ['Victor Wembanyama', 'Chet Holmgren', 'Ausar Thompson', 'Rudy Gobert', 'Bam Adebayo', 'Dyson Daniels', 'Derrick White',
+  nba: ['Victor Wembanyama', 'Rudy Gobert', 'Dyson Daniels', 'Ausar Thompson', 'Donovan Clingan', 'Chet Holmgren', 'Bam Adebayo', 'Derrick White',
     'Jaren Jackson Jr.', 'Evan Mobley', 'OG Anunoby', 'Amen Thompson', 'Alex Caruso', 'Jrue Holiday', 'Herbert Jones', 'Luguentz Dort',
     'Draymond Green', 'Jalen Williams', 'Toumani Camara', 'Ivica Zubac', 'Mikal Bridges', 'Jalen Duren', 'Scottie Barnes'],
 };

@@ -2636,7 +2636,22 @@ async function mountBracket(league, members, games, stale, route) {
     return `<p class="note">Brackets are locked. Points per correct winner: ${(sideRounds === 3 ? ['R1', 'R2', 'R3', 'F'] : ['R1', 'R2', 'F']).map((k, i) => `${esc(F.rounds[i])} ${BR.ROUND_POINTS[k]}`).join(', ')}.</p>`;
   };
 
+  // Redrawing replaces the whole page, so keep the sideways bracket scroll, the page scroll
+  // and the focused button where they were (otherwise every pick jumps back to the start).
   const draw = () => {
+    const box = root.querySelector('.bracket-scroll');
+    const keep = { left: box?.scrollLeft || 0, top: box?.scrollTop || 0, y: window.scrollY };
+    const focused = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
+    const focusSel = focused?.dataset.slot ? `[data-slot="${focused.dataset.slot}"][data-team="${focused.dataset.team}"]`
+      : focused?.dataset.action ? `[data-action="${focused.dataset.action}"]` : null;
+    render();
+    const nb = root.querySelector('.bracket-scroll');
+    if (nb) { nb.scrollLeft = keep.left; nb.scrollTop = keep.top; }
+    if (focusSel) root.querySelector(focusSel)?.focus({ preventScroll: true });
+    if (Math.abs(window.scrollY - keep.y) > 1) window.scrollTo({ top: keep.y, left: 0, behavior: 'instant' });
+  };
+
+  const render = () => {
     const showField = mode === 'fun' && (fun.step === 'field' || !fieldFull());
     const n = showField ? 0 : BR.pickCount(sport, seeds(), getPicks());
     const simLabel = n === total() ? 'Simulate again' : n ? 'Simulate the rest' : 'Simulate';

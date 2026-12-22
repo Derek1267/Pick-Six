@@ -789,3 +789,36 @@ begin
 end $$;
 revoke execute on function public.renew_league(uuid) from public, anon;
 grant execute on function public.renew_league(uuid) to authenticated;
+
+-- =====================================================================
+-- v10: brackets open even if a placeholder or called-off game never finishes
+-- (safe to run on an existing database)
+-- =====================================================================
+-- ESPN leaves some regular-season rows in "pre" forever: TBD placeholders (an NBA Cup
+-- knockout slot) and postponed or cancelled games that are never made up. Those used to
+-- keep bracket_state at 'not_ready' all season. Now they don't count as unfinished.
+
+create or replace function public.bracket_state(p_league uuid)
+returns text  -- 'not_ready' | 'open' | 'locked'
+language sql stable security definer set search_path = public
+as $$
+  with l as (select sport, season from leagues where id = p_league),
+  reg as (
+    select count(*) as total,
+           count(*) filter (where g.status <> 'post'
+             and g.home_abbr <> 'TBD' and g.away_abbr <> 'TBD'
+             and not (g.status = 'pre' and g.start_time < now() - interval '2 days')) as unfinished
+    from games g, l where g.sport = l.sport and g.season = l.season and g.season_type = 2
+  ),
+  lock as (
+    select min(g.start_time) as first_kick
+    from games g, l where g.sport = l.sport and g.season = l.season and g.season_type = 3
+  )
+  select case
+    when (select first_kick from lock) is not null and (select first_kick from lock) <= now() then 'locked'
+    when (select total from reg) > 0 and (select unfinished from reg) = 0 then 'open'
+    else 'not_ready'
+  end;
+$$;
+revoke all on function public.bracket_state(uuid) from public, anon;
+grant execute on function public.bracket_state(uuid) to authenticated;

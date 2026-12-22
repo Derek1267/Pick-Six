@@ -1,8 +1,8 @@
 // Head coaches / managers and top front-office executives, by team abbreviation.
-// Shown with teams on the coach and executive awards. Checked late November 2026;
+// Shown with teams on the coach and executive awards. Checked Dec 17, 2026 (interim coaches: SAC Woodson, WSH Caporn; IND GM Ed Dodds acting);
 // update when a team makes a change. A missing name just isn't shown.
 
-export const STAFF_AS_OF = 'Nov 2026';
+export const STAFF_AS_OF = 'Dec 2026';
 
 const t = (coach, exec) => ({ coach, exec });
 
@@ -16,15 +16,15 @@ export const STAFF = {
     MIA: t('Erik Spoelstra', 'Andy Elisburg'), MIL: t('Taylor Jenkins', 'Jon Horst'), MIN: t('Chris Finch', 'Matt Lloyd'),
     NO: t('Jamahl Mosley', 'Troy Weaver'), NY: t('Mike Brown', 'William Wesley'), OKC: t('Mark Daigneault', 'Sam Presti'),
     ORL: t('Sean Sweeney', 'Anthony Parker'), PHI: t('Nick Nurse', 'Jameer Nelson'), PHX: t('Jordan Ott', 'Brian Gregory'),
-    POR: t('Micah Nori', 'Joe Cronin'), SAC: t('Doug Christie', 'Scott Perry'), SA: t('Mitch Johnson', 'Brian Wright'),
-    TOR: t('Darko Rajaković', 'Bobby Webster'), UTAH: t('Will Hardy', 'Justin Zanik'), WSH: t('Brian Keefe', 'Will Dawkins'),
+    POR: t('Micah Nori', 'Joe Cronin'), SAC: t('Mike Woodson', 'Scott Perry'), SA: t('Mitch Johnson', 'Brian Wright'),
+    TOR: t('Darko Rajaković', 'Bobby Webster'), UTAH: t('Will Hardy', 'Justin Zanik'), WSH: t('Adam Caporn', 'Will Dawkins'),
   },
   nfl: {
     ARI: t('Mike LaFleur', 'Monti Ossenfort'), ATL: t('Kevin Stefanski', 'Ian Cunningham'), BAL: t('Jesse Minter', 'Eric DeCosta'),
     BUF: t('Joe Brady', 'Brandon Beane'), CAR: t('Dave Canales', 'Dan Morgan'), CHI: t('Ben Johnson', 'Ryan Poles'),
     CIN: t('Zac Taylor', 'Duke Tobin'), CLE: t('Todd Monken', 'Andrew Berry'), DAL: t('Brian Schottenheimer', 'Jerry Jones'),
     DEN: t('Sean Payton', 'George Paton'), DET: t('Dan Campbell', 'Brad Holmes'), GB: t('Matt LaFleur', 'Brian Gutekunst'),
-    HOU: t('DeMeco Ryans', 'Nick Caserio'), IND: t('Shane Steichen', 'Chris Ballard'), JAX: t('Liam Coen', 'James Gladstone'),
+    HOU: t('DeMeco Ryans', 'Nick Caserio'), IND: t('Shane Steichen', 'Ed Dodds'), JAX: t('Liam Coen', 'James Gladstone'),
     KC: t('Andy Reid', 'Brett Veach'), LV: t('Klint Kubiak', 'John Spytek'), LAC: t('Jim Harbaugh', 'Joe Hortiz'),
     LAR: t('Sean McVay', 'Les Snead'), MIA: t('Jeff Hafley', 'Jon-Eric Sullivan'), MIN: t("Kevin O'Connell", 'Kwesi Adofo-Mensah'),
     NE: t('Mike Vrabel', 'Eliot Wolf'), NO: t('Kellen Moore', 'Mickey Loomis'), NYG: t('John Harbaugh', 'Joe Schoen'),
