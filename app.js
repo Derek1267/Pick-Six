@@ -6,7 +6,8 @@
 //   #/league/<id>?tab=standings   leaderboard
 //   #/league/<id>?tab=bracket   playoff bracket + simulator
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+// Bundled copy (vendor/supabase.js): one file from this site instead of a chain of downloads from esm.sh.
+import { createClient } from './vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import * as BR from './bracket.js';
 import * as SEL from './selections.js';
@@ -112,9 +113,11 @@ export const forgetLeague = (id) => cache.leagues.delete(id);
 async function getLeagueBundle(id) {
   const hit = cache.leagues.get(id);
   if (fresh(hit, LEAGUE_TTL)) return hit.data;
-  const { data: league, error } = await sb.from('leagues').select('*').eq('id', id).maybeSingle();
+  const [{ data: league, error }, { data }] = await Promise.all([
+    sb.from('leagues').select('*').eq('id', id).maybeSingle(),
+    sb.from('league_members').select('user_id, role, joined_at, profiles(display_name)').eq('league_id', id),
+  ]);
   if (error || !league) return null;
-  const { data } = await sb.from('league_members').select('user_id, role, joined_at, profiles(display_name)').eq('league_id', id);
   const members = (data || []).map((m) => ({ user_id: m.user_id, role: m.role, joined_at: m.joined_at, name: m.profiles?.display_name || 'Player' }));
   const bundle = { league, members };
   cache.leagues.set(id, { at: Date.now(), data: bundle });
@@ -351,10 +354,25 @@ paintThemeButton();
 // Account / profile
 // ---------------------------------------------------------------------------
 
-async function loadProfile() {
+// The display name is saved on this device too, so opening the site doesn't wait for it.
+const PROFILE_KEY = 'pickSix.profile';
+async function fetchProfile() {
   const uid = state.session.user.id;
   const { data } = await sb.from('profiles').select('id, display_name').eq('id', uid).maybeSingle();
+  if (state.session?.user.id !== uid) return;
   state.profile = data || { id: uid, display_name: state.session.user.email.split('@')[0] };
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile)); } catch { /* private mode */ }
+}
+async function loadProfile() {
+  const uid = state.session.user.id;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch { /* ignore */ }
+  if (saved?.id === uid) {
+    state.profile = saved;
+    fetchProfile().then(() => { if (state.profile?.display_name !== saved.display_name) renderAccount(); }).catch(() => {});
+    return;
+  }
+  await fetchProfile();
 }
 
 function renderAccount() {
@@ -382,6 +400,7 @@ document.getElementById('name-form').addEventListener('submit', async (e) => {
   const { error } = await sb.from('profiles').update({ display_name: name }).eq('id', state.session.user.id);
   if (error) return toast(friendlyError(error), 'error');
   state.profile.display_name = name;
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile)); } catch { /* private mode */ }
   document.getElementById('name-dialog').close();
   toast('Name updated', 'good');
   render();
@@ -585,8 +604,15 @@ async function allSportsTable(leagues, stale) {
   </section>`;
 }
 
+// The home page is saved on this device: opening the site draws it straight away,
+// then quietly redraws if anything changed.
+const homeKey = () => `pickSix.home.${state.session.user.id}`;
 async function renderHome(stale) {
-  app.innerHTML = '<div class="loading">Loading your leagues…</div>';
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(homeKey()) || 'null'); } catch { /* ignore */ }
+  if (saved?.leagues) paintHome(saved, stale);
+  else app.innerHTML = '<div class="loading">Loading your leagues…</div>';
+
   const nowIso = new Date().toISOString();
   const [{ data: leagues, error }, ...upcoming] = await Promise.all([
     sb.from('leagues').select('id, name, invite_code, season, sport, previous_id, league_members(count)').order('created_at'),
@@ -594,10 +620,22 @@ async function renderHome(stale) {
     ...Object.keys(SPORTS).map((sport) => sb.from('games').select('id').eq('sport', sport)
       .gt('start_time', nowIso).limit(1)),
   ]);
-  const inSeason = Object.fromEntries(Object.keys(SPORTS).map((sport, i) => [sport, (upcoming[i].data || []).length > 0]));
-  const firstOpen = Object.keys(SPORTS).find((sp) => inSeason[sp]);
   if (stale()) return;
-  if (error) { app.innerHTML = `<p class="error">${esc(friendlyError(error))}</p>`; return; }
+  if (error) {
+    if (!saved) app.innerHTML = `<p class="error">${esc(friendlyError(error))}</p>`;
+    return;
+  }
+  const inSeason = Object.fromEntries(Object.keys(SPORTS).map((sport, i) => [sport, (upcoming[i].data || []).length > 0]));
+  const latest = { leagues, inSeason };
+  try { localStorage.setItem(homeKey(), JSON.stringify(latest)); } catch { /* private mode */ }
+  if (saved && JSON.stringify(saved) === JSON.stringify(latest)) return; // already on screen
+  // Don't redraw under someone who's typing a league name or code.
+  if (saved && app.contains(document.activeElement) && document.activeElement.matches('input')) return;
+  paintHome(latest, stale);
+}
+
+function paintHome({ leagues, inSeason }, stale) {
+  const firstOpen = Object.keys(SPORTS).find((sp) => inSeason[sp]);
 
   // A league that has a next season is a past season.
   const renewed = new Set(leagues.map((l) => l.previous_id).filter(Boolean));

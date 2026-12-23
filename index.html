@@ -23,8 +23,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Fonts load without holding up the first paint (text shows in a fallback font for a moment). -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Figtree:wght@400;500;600;700;800&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="styles.css">
+  <!-- Start every script download at once instead of one after another. -->
+  <link rel="modulepreload" href="app.js">
+  <link rel="modulepreload" href="vendor/supabase.js">
+  <link rel="modulepreload" href="config.js">
+  <link rel="modulepreload" href="bracket.js">
+  <link rel="modulepreload" href="selections.js">
+  <link rel="modulepreload" href="favourites.js">
+  <link rel="modulepreload" href="staff.js">
+  <link rel="modulepreload" href="icons.js">
   <script>
     // Apply a saved light/dark choice before the page paints (no flash). No choice = follow the device.
     try { const t = localStorage.getItem('pickSix.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
