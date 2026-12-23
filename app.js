@@ -108,19 +108,37 @@ const cache = { leagues: new Map(), games: new Map() };
 const LEAGUE_TTL = 60e3;       // league name + members
 const GAMES_TTL = 10 * 60e3;   // full season schedule (live games are refreshed separately)
 const fresh = (entry, ttl) => entry && Date.now() - entry.at < ttl;
-export const forgetLeague = (id) => cache.leagues.delete(id);
+export const forgetLeague = (id) => { cache.leagues.delete(id); try { localStorage.removeItem(leagueKey(id)); } catch { /* ignore */ } };
 
+// League name + members are also saved on this device, so a league opens without waiting;
+// the saved copy is refreshed behind the scenes.
+const leagueKey = (id) => `pickSix.league.${id}`;
 async function getLeagueBundle(id) {
   const hit = cache.leagues.get(id);
   if (fresh(hit, LEAGUE_TTL)) return hit.data;
+  if (!hit) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(leagueKey(id)) || 'null'); } catch { /* ignore */ }
+    if (saved?.league) {
+      cache.leagues.set(id, { at: Date.now() - LEAGUE_TTL + 5e3, data: saved }); // counts as fresh for a few seconds
+      once(`league:${id}`, () => fetchLeagueBundle(id)).catch(() => {});
+      return saved;
+    }
+  }
+  return once(`league:${id}`, () => fetchLeagueBundle(id));
+}
+
+async function fetchLeagueBundle(id) {
   const [{ data: league, error }, { data }] = await Promise.all([
     sb.from('leagues').select('*').eq('id', id).maybeSingle(),
     sb.from('league_members').select('user_id, role, joined_at, profiles(display_name)').eq('league_id', id),
   ]);
+  if (!error && !league) forgetLeague(id); // left or deleted: drop the saved copy
   if (error || !league) return null;
   const members = (data || []).map((m) => ({ user_id: m.user_id, role: m.role, joined_at: m.joined_at, name: m.profiles?.display_name || 'Player' }));
   const bundle = { league, members };
   cache.leagues.set(id, { at: Date.now(), data: bundle });
+  try { localStorage.setItem(leagueKey(id), JSON.stringify(bundle)); } catch { /* full or private mode */ }
   return bundle;
 }
 
@@ -157,22 +175,29 @@ const once = (key, fn) => {
   return inflight.get(key);
 };
 
-const DEVICE_TTL = 6 * 36e5; // a stored schedule is good for drawing; live games are re-checked anyway
 
 async function getGames(sport, season) {
   const key = `${sport}:${season}`;
-  const hit = cache.games.get(key);
+  let hit = cache.games.get(key);
   if (fresh(hit, GAMES_TTL)) return hit.data;
   if (!hit) {
     const stored = await idb.get(`games:${key}`);
-    if (stored && Date.now() - stored.at < DEVICE_TTL) {
-      cache.games.set(key, stored);
-      once(`games:${key}`, () => reloadGames(sport, season)).catch(() => {}); // refresh behind the scenes
-      return refreshLiveGames(sport, season);
-    }
+    if (stored?.data?.length) { cache.games.set(key, stored); hit = stored; }
+  }
+  if (hit?.data?.length) {
+    // Draw from the copy we already have right away; reload behind the scenes and tell the
+    // page (the 'pickSix:games' event) if scores or times changed, so it can redraw quietly.
+    const before = gamesStamp(hit.data);
+    once(`games:${key}`, () => reloadGames(sport, season)).then((data) => {
+      if (gamesStamp(data) !== before) window.dispatchEvent(new CustomEvent('pickSix:games', { detail: key }));
+    }).catch(() => {});
+    return hit.data;
   }
   return once(`games:${key}`, () => reloadGames(sport, season));
 }
+
+// A cheap fingerprint of what a page shows from the schedule (status, scores, start times).
+const gamesStamp = (games) => games.map((g) => `${g.id}${g.status}${g.home_score}${g.away_score}${g.start_time}`).join('|');
 
 async function reloadGames(sport, season) {
   const key = `${sport}:${season}`;
@@ -201,15 +226,20 @@ async function refreshLiveGames(sport, season) {
 // Supabase returns at most 1,000 rows per request: get the count with the first page,
 // then fetch the rest of the season's pages at the same time.
 async function loadGames(sport, season) {
-  const page = (from, count) => sb.from('games').select('*', count ? { count: 'exact' } : undefined)
-    .eq('sport', sport).eq('season', season).order('start_time').order('id').range(from, from + 999);
-  const first = await page(0, true);
-  if (first.error) throw first.error;
-  const total = first.count ?? first.data.length;
-  const rest = await Promise.all(Array.from({ length: Math.max(0, Math.ceil(total / 1000) - 1) }, (_, i) => page((i + 1) * 1000)));
-  for (const r of rest) if (r.error) throw r.error;
-  return [...first.data, ...rest.flatMap((r) => r.data)];
+  const page = (i) => sb.from('games').select('*')
+    .eq('sport', sport).eq('season', season).order('start_time').order('id').range(i * 1000, i * 1000 + 999);
+  // Ask for every page at the same time. The size comes from last time (or a typical season),
+  // and if the last page comes back full there's more, so keep going.
+  const known = cache.games.get(`${sport}:${season}`)?.data?.length;
+  let pages = Math.max(1, Math.ceil((known ?? SEASON_GAMES[sport] ?? 1000) / 1000));
+  const out = [];
+  for (let start = 0; ; start = pages, pages += 1) {
+    const res = await Promise.all(Array.from({ length: pages - start }, (_, i) => page(start + i)));
+    for (const r of res) { if (r.error) throw r.error; out.push(...r.data); }
+    if (res[res.length - 1].data.length < 1000) return out;
+  }
 }
+const SEASON_GAMES = { nfl: 290, nba: 1240, nhl: 1350, mlb: 2470, mls: 550, nll: 110 };
 
 function fmtKickoff(iso) {
   const d = new Date(iso);
@@ -286,7 +316,11 @@ async function render() {
     return renderSignIn(route);
   }
 
-  if (!state.profile) await loadProfile();
+  if (!state.profile) {
+    // Don't hold the page for the display name: show the email name until it arrives.
+    state.profile = { id: state.session.user.id, display_name: state.session.user.email.split('@')[0], placeholder: true };
+    loadProfile().then(() => renderAccount()).catch(() => {});
+  }
   if (stale()) return;
   renderAccount();
 
@@ -680,6 +714,9 @@ function paintHome({ leagues, inSeason }, stale) {
     ${past.length ? `<details class="past-seasons"><summary>Past seasons (${past.length})</summary>
       <div class="league-list">${past.map(card).join('')}</div></details>` : ''}`;
   if (current.length > 1) allSportsTable(current, stale);
+  // Warm each league's schedule while you're on the home page, so tapping a league is quick.
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 400));
+  idle(() => { for (const l of current) getGames(l.sport, l.season).catch(() => {}); });
 
   document.getElementById('create-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -787,6 +824,17 @@ async function renderLeague(route, stale, { quiet = false } = {}) {
     await mountPredictions(league, members, route, stale);
     return;
   }
+
+  // Drawn from the copy on this device? Redraw quietly once the fresh schedule arrives.
+  window.removeEventListener('pickSix:games', state.gamesListener || (() => {}));
+  state.gamesListener = (e) => {
+    const now = parseRoute();
+    if (e.detail !== `${league.sport}:${league.season}` || now.name !== 'league' || now.id !== route.id
+      || now.tab !== route.tab || now.week !== route.week || document.querySelector('dialog[open]')) return;
+    const id = ++state.renderId;
+    renderLeague(route, () => id !== state.renderId, { quiet: true });
+  };
+  window.addEventListener('pickSix:games', state.gamesListener);
 
   // Keep live games fresh: re-load every minute while anything is in progress or about to lock.
   const live = games.some((g) => g.status === 'in'
@@ -1587,7 +1635,7 @@ async function getTeams(sport) {
     return data || [];
   });
   const stored = await idb.get(`teams:${sport}`);
-  if (stored?.data?.length && Date.now() - stored.at < DEVICE_TTL) {
+  if (stored?.data?.length) { // draw from the saved copy, however old; refresh behind the scenes
     teamsCache.set(sport, stored.data);
     if (Date.now() - stored.at > 30 * 6e4) load().catch(() => {}); // records move: refresh quietly
     return stored.data;
